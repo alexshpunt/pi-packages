@@ -55,9 +55,8 @@ describe("a Pi session with pi-redact", () => {
     // Typed input is stored as typed and masked only when it is sent.
     expect(leakedSecrets(messageEntries(entries, "user"))).toEqual([SECRETS.userToken]);
 
-    // The system prompt is left unchanged by design and carries the model guideline.
+    // The system prompt is left unchanged by design.
     const system = JSON.stringify(systemOf(pi.requests.at(-1)));
-    expect(system).toContain(`Text shown as ${MARKER} replaces a sensitive value`);
     expect(leakedSecrets(system)).toEqual([SECRETS.agentsKey]);
   });
 

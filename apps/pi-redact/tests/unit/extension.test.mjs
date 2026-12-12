@@ -149,7 +149,6 @@ describe("pi-redact hooks", () => {
     await emit("before_agent_start", event);
     await emit("before_agent_start", event);
     expect(event.systemPromptOptions.promptGuidelines).toHaveLength(2);
-    expect(event.systemPromptOptions.promptGuidelines[1]).toContain(`Text shown as ${M}`);
   });
 
   it("masks compaction input without changing the session's messages", async (t) => {

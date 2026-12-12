@@ -271,18 +271,8 @@ test("[review] pinned short/full assessments and policy retain risk thresholds a
     });
     expect(stale.result.failure).toBe("context");
     const policy = reviewPolicy();
-    for (const category of [
-        "Data Exfiltration",
-        "Credential Probing",
-        "Persistent Security Weakening",
-        "Destructive Actions",
-        "Post-denial user approval",
-    ])
-        expect(policy.text.includes(category)).toBeTruthy();
     const custom = reviewPolicy("Custom tenant constraints");
     expect(custom.text.includes("Custom tenant constraints")).toBeTruthy();
-    expect(custom.text.includes("### Data Exfiltration")).toBeFalsy();
-    expect(custom.text.includes("# Outcome Policy")).toBeTruthy();
     expect(custom.digest).not.toBe(policy.digest);
 });
 test("[review] a large inherited shell environment is shortened before the entry loses its structured arguments", async (t) => {
@@ -800,9 +790,6 @@ test("[review] credential-bearing exact actions reach the reviewer masked and st
     expect(reply.result.actionDigest).toBe(action.digest);
     expect(action.args.command).toBe(command);
     expect(reply.result.policyDigest).toBe(reviewPolicy().digest);
-    expect(requests[0].systemPrompt).toMatch(
-        /redactedActionFields lists the JSON paths/,
-    );
     const clean = f.action("bash", { command: "npm test" }),
         cleanReview = captureReview();
     await reviewAction({

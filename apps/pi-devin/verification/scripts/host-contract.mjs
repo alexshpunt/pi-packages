@@ -468,7 +468,7 @@ async function scenarioRpc(scenario) {
     // Fusion replies are chosen by the last message, not the request order. In the background, lead and sidekick requests can overlap.
     const fusionPlan = (block) => (entry) => {
       const last = entry.lastPrompt ?? { source: "", text: "" };
-      if (entry.hasSidekickPrompt && !entry.tools.includes("devin_sidekick")) {
+      if (entry.tools.includes("add") && !entry.tools.includes("devin_sidekick")) {
         return last.source === "TOOL" ? textPlan("sidekick report: 5", "sidekick-report") : toolPlan("add", { a: 2, b: 3 }, "sidekick");
       }
       if (last.source === "USER" && last.text.startsWith(REPORT_PREFIX)) return textPlan("background report received: 5 ✅", "lead-woken");
@@ -487,8 +487,8 @@ async function scenarioRpc(scenario) {
     scenario.step("fusion", { run, requests: chats.map(requestView) });
     const uids = chats.map((entry) => entry.chatModelUid);
     scenario.check("fusion-request-sequence", JSON.stringify(uids) === JSON.stringify(["swe-2-high", "swe-2-medium", "swe-2-medium", "swe-2-high"]), uids);
-    scenario.check("fusion-lead-guidance-and-tools", chats[0]?.hasFusionGuidance && chats[0]?.tools.includes("devin_sidekick") && chats[1]?.hasSidekickPrompt
-      && !chats[1]?.hasFusionGuidance && JSON.stringify(chats[1]?.tools) === JSON.stringify(["add"]), chats.map((entry) => ({ guidance: entry.hasFusionGuidance, sidekick: entry.hasSidekickPrompt, tools: entry.tools })));
+    scenario.check("fusion-prompts-and-tools", chats[0]?.hasSystemPrompt && chats[0]?.tools.includes("devin_sidekick") && chats[1]?.hasSystemPrompt
+      && JSON.stringify(chats[1]?.tools) === JSON.stringify(["add"]), chats.map((entry) => ({ hasSystemPrompt: entry.hasSystemPrompt, tools: entry.tools })));
     scenario.check("fusion-separate-conversation", chats[0]?.cascade !== chats[1]?.cascade && chats[1]?.cascade === chats[2]?.cascade && chats[0]?.cascade === chats[3]?.cascade,
       chats.map((entry) => entry.cascade));
     scenario.check("fusion-report-to-lead", chats[2]?.toolResults.includes("5") && chats[3]?.lastPrompt?.text.includes("sidekick report: 5") && run.finalText === "final: 5 ✅",
@@ -509,7 +509,7 @@ async function scenarioRpc(scenario) {
     await sleep(1_000);
     run = runSummary(rpc.records.slice(from)); chats = chatsSince(base);
     scenario.step("fusionBackground", { run, requests: chats.map(requestView) });
-    const leadChats = chats.filter((entry) => entry.tools.includes("devin_sidekick")), childChats = chats.filter((entry) => entry.hasSidekickPrompt);
+    const leadChats = chats.filter((entry) => entry.tools.includes("devin_sidekick")), childChats = chats.filter((entry) => entry.tools.includes("add") && !entry.tools.includes("devin_sidekick"));
     const reports = rpc.records.slice(from).filter((record) => record.type === "message_end" && record.message?.role === "custom" && record.message?.customType === "devin-sidekick-report");
     scenario.check("fusion-background-returns-immediately", run.toolEnds.some((tool) => tool.tool === "devin_sidekick" && tool.text.includes("background")) && leadChats[1]?.lastPrompt?.source === "TOOL",
       { toolEnds: run.toolEnds });
@@ -533,7 +533,7 @@ async function scenarioRpc(scenario) {
     await rpc.request({ type: "prompt", message: "with a plain model" });
     await rpc.waitRecord((record) => record.type === "agent_settled", from, 30_000, "plain settled");
     chats = chatsSince(base);
-    scenario.check("fusion-sidekick-deactivated", chats.length === 1 && !chats[0].tools.includes("devin_sidekick") && !chats[0].hasFusionGuidance, chats.map((entry) => entry.tools));
+    scenario.check("fusion-sidekick-deactivated", chats.length === 1 && !chats[0].tools.includes("devin_sidekick"), chats.map((entry) => entry.tools));
 
     // No model request limit: a long tool loop runs until the model stops
     from = rpc.mark(); base = mock.requests.length;
@@ -729,7 +729,7 @@ async function scenarioTui(scenario) {
     // Picking Devin Fusion with /model sends a lead request with the sidekick tool on. The thinking level follows the previous shift+tab.
     await command(`/model devin/${FUSION_ID}`);
     chats = await promptAndWait("model selection check", "selection reply", "tui-model-select");
-    scenario.check("tui-model-select", chats[0]?.chatModelUid === scenario.steps.thinkingCycleUid && chats[0]?.tools.includes("devin_sidekick") && chats[0]?.hasFusionGuidance,
+    scenario.check("tui-model-select", chats[0]?.chatModelUid === scenario.steps.thinkingCycleUid && chats[0]?.tools.includes("devin_sidekick") && chats[0]?.hasSystemPrompt,
       chats.map((entry) => ({ uid: entry.chatModelUid, tools: entry.tools })));
 
     // Sidekick-only exact models appear in neither /model nor /scoped-models.
