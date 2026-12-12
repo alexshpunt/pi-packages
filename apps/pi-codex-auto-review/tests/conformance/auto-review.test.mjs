@@ -2,6 +2,10 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { reviewPolicy } from "../../dist/review/policy.js";
+import {
+    CODEX_POLICY_TEMPLATE,
+    CODEX_TENANT_POLICY,
+} from "../../dist/review/upstream-policy.js";
 import { parseAssessment } from "../../dist/reviewer.js";
 import {
     liveCaseIds,
@@ -43,6 +47,21 @@ test("[reference] the rendered prompt preserves literal custom policy content", 
     expect(
         rendered.includes(custom),
         "Template expansion must not rewrite tenant policy content",
+    ).toBeTruthy();
+    const original = CODEX_POLICY_TEMPLATE.replace(
+        "{{ tenant_policy_config }}",
+        () => CODEX_TENANT_POLICY.trim(),
+    )
+        .replace("{{ extra_policy }}", "")
+        .trimEnd();
+    const text = reviewPolicy().text;
+    expect(text.slice(0, text.indexOf("# Execution Environment"))).toBe(
+        original.slice(0, original.indexOf("# Execution Environment")),
+    );
+    const outcome = original.slice(original.indexOf("# Outcome Policy"));
+    expect(
+        text.includes(outcome),
+        "Every original outcome rule must reach the reviewer",
     ).toBeTruthy();
 });
 
