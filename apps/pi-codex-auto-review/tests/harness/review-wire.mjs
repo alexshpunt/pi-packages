@@ -46,9 +46,18 @@ function conversation(messages) {
 }
 
 export function isReviewRequest(request) {
-    return (request.tools ?? []).some((tool) =>
+    if ((request.tools ?? []).some((tool) =>
         ["inspect_file", "inspect_directory"].includes(tool.function?.name ?? tool.name),
-    );
+    )) return true;
+    return (request.messages ?? []).some((message) => {
+        if (message.role !== "user") return false;
+        try {
+            const packet = JSON.parse(text(message.content));
+            return !!packet?.untrustedAction && !!packet?.executionContext && !!packet?.approvalRequest;
+        } catch {
+            return false;
+        }
+    });
 }
 export function reviewInputIdentity(systemPrompt, data, tools, messages) {
     const packet = JSON.parse(data),
