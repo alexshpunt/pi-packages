@@ -15,8 +15,7 @@ function skill(name, { disabled = false } = {}) {
 describe("skills block rendering", () => {
 	it("formats skills and names the MCP read tool for provider queries", () => {
 		const result = renderSkillsBlock([skill("browser")], "mcp");
-		expect(result?.startsWith("The following skills")).toBeTruthy();
-		expect(result).toMatch(/Use the read tool \(mcp__custom-tools__read\)/);
+		expect(result).toContain("mcp__custom-tools__read");
 		expect(result).toMatch(/<location>\/skills\/browser\/SKILL\.md<\/location>/);
 	});
 

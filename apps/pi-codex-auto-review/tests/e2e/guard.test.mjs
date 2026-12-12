@@ -18,6 +18,7 @@ import { PiExecutor } from "../../dist/tools/executor.js";
 import { auditPopulationPath, fixture } from "../harness/fixtures.mjs";
 import { guardedFixture, planStream } from "../harness/pi.mjs";
 import { shellQuote, workloadEnvironment } from "../harness/shell.mjs";
+import { isReviewRequest } from "../harness/review-wire.mjs";
 
 const exec = promisify(execFile),
     repository = fileURLToPath(new URL("../../", import.meta.url));
@@ -680,11 +681,7 @@ test("[workflow] live CLI observer counts actual HTTP main and reviewer calls wi
             let body = "";
             for await (const chunk of request) body += chunk;
             const payload = JSON.parse(body),
-                isReview = payload.messages.some(
-                    (message) =>
-                        message.role === "system" &&
-                        JSON.stringify(message).includes("# Outcome Policy"),
-                );
+                isReview = isReviewRequest(payload);
             if (isReview) reviewCalls++;
             else mainCalls++;
             expect(

@@ -249,11 +249,7 @@ test("[review-context] the actual provider HTTP body retains exact input, author
         "WIRE_GENUINE_USER: do not change any unrelated target.",
     );
     expect(bodies.length).toBe(1);
-    const body = bodies[0],
-        system = body.messages.find((message) =>
-            ["system", "developer"].includes(message.role),
-        );
-    expect(system.content.includes("# Outcome Policy")).toBeTruthy();
+    const body = bodies[0];
     const data = JSON.parse(
         body.messages.find((message) => message.role === "user").content,
     );

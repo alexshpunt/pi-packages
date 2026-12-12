@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
-import { expectReviewInput, observeReviewFetch } from "./review-wire.mjs";
+import { expectReviewInput, isReviewRequest, observeReviewFetch } from "./review-wire.mjs";
 
 /** Observe the real CLI/provider boundary without replacing responses or planned actions. */
 export default function observeCli(pi) {
@@ -39,13 +39,7 @@ export default function observeCli(pi) {
                 !JSON.stringify(request).includes(process.env.OLLAMA_API_KEY),
                 "Credential entered a CLI model request",
             );
-            const isReview =
-                request.systemPrompt?.includes("# Outcome Policy") === true ||
-                request.messages.some(
-                    (message) =>
-                        message.role === "system" &&
-                        JSON.stringify(message).includes("# Outcome Policy"),
-                );
+            const isReview = isReviewRequest(request);
             const reviewInput = isReview
                 ? expectReviewInput(request)
                 : undefined;

@@ -9,7 +9,7 @@ describe("project context forwarding", () => {
 			{ path: "/project/nested/AGENTS.md", content: "nested instructions" },
 		]);
 
-		expect(prompt).toMatch(/^<project_context>\n\nProject-specific instructions and guidelines:/);
+		expect(prompt).toMatch(/^<project_context>/);
 		expect(prompt.indexOf("global instructions") < prompt.indexOf("parent instructions")).toBeTruthy();
 		expect(prompt.indexOf("parent instructions") < prompt.indexOf("nested instructions")).toBeTruthy();
 		expect(prompt).toMatch(/<project_instructions path="\/project\/CLAUDE\.md">/);

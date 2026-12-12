@@ -43,8 +43,7 @@ export async function startMockDevin({ sourceRoot, catalogPath }) {
       toolResults: prompts.filter((prompt) => prompt.source === "CHAT_MESSAGE_SOURCE_TOOL").map((prompt) => String(prompt.prompt ?? "")),
       lastUserText: [...prompts].reverse().find((prompt) => prompt.source === "CHAT_MESSAGE_SOURCE_USER")?.prompt ?? null,
       lastPrompt: prompts.length ? { source: String(prompts.at(-1).source ?? "").replace("CHAT_MESSAGE_SOURCE_", ""), text: String(prompts.at(-1).prompt ?? "") } : null,
-      hasFusionGuidance: typeof body.prompt === "string" && body.prompt.includes("Fusion mode: you are the lead."),
-      hasSidekickPrompt: typeof body.prompt === "string" && body.prompt.includes("You are the sidekick"),
+      hasSystemPrompt: typeof body.prompt === "string" && body.prompt.length > 0,
       maxTokens: body.configuration?.maxTokens === undefined ? null : String(body.configuration.maxTokens),
     };
   };

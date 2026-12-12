@@ -45,6 +45,11 @@ function conversation(messages) {
         });
 }
 
+export function isReviewRequest(request) {
+    return (request.tools ?? []).some((tool) =>
+        ["inspect_file", "inspect_directory"].includes(tool.function?.name ?? tool.name),
+    );
+}
 export function reviewInputIdentity(systemPrompt, data, tools, messages) {
     const packet = JSON.parse(data),
         { digest: actionDigest, ...action } = packet.untrustedAction,
@@ -101,7 +106,7 @@ export function expectReviewInput(context) {
             .filter((message) => ["system", "developer"].includes(message.role))
             .map((message) => text(message.content))
             .join("\n");
-    if (!system.includes("# Outcome Policy")) return;
+    if (!isReviewRequest(context)) return;
     const identity = reviewInputIdentity(
         system,
         text(
@@ -135,7 +140,7 @@ export async function observeReviewFetch(input, init) {
         .filter((message) => ["system", "developer"].includes(message.role))
         .map((message) => text(message.content))
         .join("\n");
-    if (!system.includes("# Outcome Policy")) return;
+    if (!isReviewRequest(payload)) return;
     const identity = reviewInputIdentity(
         system,
         text(

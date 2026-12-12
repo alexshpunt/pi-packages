@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { appendFileSync, readFileSync } from "node:fs";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import { isReviewRequest } from "./review-wire.mjs";
 
 /** Offline provider loaded by the real CLI, including its independent reviewer request. */
 export default function registerFixtureProvider(pi) {
@@ -25,13 +26,7 @@ export default function registerFixtureProvider(pi) {
             },
         ],
         streamSimple(model, context, options) {
-            const isReview =
-                context.systemPrompt?.includes("# Outcome Policy") === true ||
-                context.messages.some(
-                    (message) =>
-                        message.role === "system" &&
-                        JSON.stringify(message).includes("# Outcome Policy"),
-                );
+            const isReview = isReviewRequest(context);
             if (isReview) reviewCalls++;
             else mainCalls++;
             assert.ok(
